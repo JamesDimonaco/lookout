@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import { and, eq } from "drizzle-orm";
+import { and, DrizzleQueryError, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { modelRefs, repos } from "@/db/schema";
 import { publicErrorLabel } from "@/lib/format";
@@ -60,8 +60,8 @@ export const scannerSource: Source = {
         total += refs.length;
       } catch (e) {
         // A Drizzle error holds the whole statement; its cause holds the reason.
-        const reason = e instanceof Error && e.cause instanceof Error ? e.cause : e;
-        failures.push(`${repo.name}: ${(reason instanceof Error ? reason.message : String(reason)).slice(0, 300)}`);
+        const reason = e instanceof DrizzleQueryError ? e.cause : e;
+        failures.push(`${repo.name}: ${((reason instanceof Error && reason.message) || publicErrorLabel(e)).slice(0, 300)}`);
         console.error(`scan failed for repo ${repo.id}: ${publicErrorLabel(e)}`);
       }
     }

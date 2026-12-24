@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { GithubAccount } from "@/db/schema";
 import { scannerSource } from "./scanner";
@@ -32,11 +33,17 @@ it("returns the full reason for sync_runs when only some repos fail", async () =
   vi.spyOn(console, "error").mockImplementation(() => {});
   request.mockResolvedValueOnce({ data: { sha: "same" } }).mockRejectedValueOnce(
     // Drizzle puts the whole statement and every parameter in the message, and the reason in the cause.
-    new Error("Failed query: ".padEnd(100_000, "x"), { cause: new Error("boom".padEnd(1000, "!")) }),
+    new DrizzleQueryError("insert".padEnd(100_000, "x"), [], new Error("boom".padEnd(1000, "!"))),
   );
   rows.push({ id: 8, name: "other-repo", defaultBranch: "main", lastScannedSha: null });
   expect(await scannerSource.sync(account)).toEqual({
     summary: "0 scanned, 1 unchanged, 1 failed, 0 refs",
     error: `other-repo: ${"boom".padEnd(300, "!")}`,
   });
+});
+
+it("keeps GitHub's own reason, not the vague cause under it", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  request.mockRejectedValue(new Error("getaddrinfo ENOTFOUND api.github.com", { cause: new TypeError("fetch failed") }));
+  await expect(scannerSource.sync(account)).rejects.toThrow("ENOTFOUND api.github.com");
 });
