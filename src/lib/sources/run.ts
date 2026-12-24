@@ -10,7 +10,7 @@ export async function runSync(source: Source, account: GithubAccount) {
     .returning({ id: syncRuns.id });
   try {
     const result = await source.sync(account);
-    await db.update(syncRuns).set({ status: "ok", finishedAt: new Date() }).where(eq(syncRuns.id, run.id));
+    await db.update(syncRuns).set({ status: "ok", finishedAt: new Date(), error: result.error }).where(eq(syncRuns.id, run.id));
     return result;
   } catch (e) {
     await db

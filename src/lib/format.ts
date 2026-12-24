@@ -9,3 +9,11 @@ export function relativeAge(date: Date): string {
   if (ms < 365 * DAY) return `${Math.floor(ms / (30 * DAY))}mo`;
   return `${Math.floor(ms / (365 * DAY))}y`;
 }
+
+// The scan logs to public GitHub Actions output, and error messages can hold repo names, file paths and query params.
+export function publicErrorLabel(e: unknown): string {
+  if (!(e instanceof Error)) return "unknown error";
+  const label = "status" in e ? `${e.name} ${e.status}` : e.name;
+  for (let c: unknown = e; c instanceof Error; c = c.cause) if ("code" in c) return `${label} ${c.code}`;
+  return label;
+}

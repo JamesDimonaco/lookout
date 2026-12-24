@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import { githubAccounts } from "@/db/schema";
+import { publicErrorLabel } from "@/lib/format";
 import { runSync } from "@/lib/sources/run";
 import { scannerSource } from "@/lib/sources/scanner";
 
@@ -8,15 +9,15 @@ async function main() {
   for (const account of accounts) {
     try {
       const { summary } = await runSync(scannerSource, account);
-      console.log(`${account.login}: ${summary}`);
+      console.log(`account ${account.id}: ${summary}`);
     } catch (e) {
       process.exitCode = 1;
-      console.error(`${account.login}: ${e instanceof Error ? e.message : String(e)}`);
+      console.error(`account ${account.id}: ${publicErrorLabel(e)}`);
     }
   }
 }
 
 main().catch((e: unknown) => {
   process.exitCode = 1;
-  console.error(e);
+  console.error(publicErrorLabel(e));
 });

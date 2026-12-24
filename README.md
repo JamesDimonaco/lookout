@@ -6,7 +6,7 @@ Live: https://lookout-pied.vercel.app
 
 ## How it works
 
-- **Accounts** are GitHub App installations. You see an account only if GitHub lists that installation for you.
+- **Accounts** are GitHub App installations. You see your own account, plus each org whose installation GitHub lists for you.
 - **PR sync** runs nightly from a Vercel cron (`/api/cron/sync`) and on demand from Settings. It lists every repo the installation can see and snapshots open PRs with CI state and review decision.
 - **Model scan** runs nightly from GitHub Actions (`.github/workflows/scan.yml`). It pulls each repo as a tarball, greps source and config files for model IDs, normalises them (date suffixes, Bedrock and Vertex forms) and stores file and line. Markdown is skipped on purpose.
 - **Registry** at `src/lib/models/registry.ts` is hand-kept. Mark a model `superseded`, `deprecated` or `retired` there and every repo using it is flagged on the Models page with the successor.
