@@ -59,7 +59,9 @@ export const scannerSource: Source = {
         scanned++;
         total += refs.length;
       } catch (e) {
-        failures.push(`${repo.name}: ${e instanceof Error ? e.message : String(e)}`);
+        // A Drizzle error holds the whole statement; its cause holds the reason.
+        const reason = e instanceof Error && e.cause instanceof Error ? e.cause : e;
+        failures.push(`${repo.name}: ${(reason instanceof Error ? reason.message : String(reason)).slice(0, 300)}`);
         console.error(`scan failed for repo ${repo.id}: ${publicErrorLabel(e)}`);
       }
     }

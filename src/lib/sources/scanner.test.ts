@@ -30,10 +30,13 @@ it("logs a failed repo by id, without its name or the error text", async () => {
 
 it("returns the full reason for sync_runs when only some repos fail", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  request.mockResolvedValueOnce({ data: { sha: "same" } }).mockRejectedValueOnce(new Error("boom"));
+  request.mockResolvedValueOnce({ data: { sha: "same" } }).mockRejectedValueOnce(
+    // Drizzle puts the whole statement and every parameter in the message, and the reason in the cause.
+    new Error("Failed query: ".padEnd(100_000, "x"), { cause: new Error("boom".padEnd(1000, "!")) }),
+  );
   rows.push({ id: 8, name: "other-repo", defaultBranch: "main", lastScannedSha: null });
   expect(await scannerSource.sync(account)).toEqual({
     summary: "0 scanned, 1 unchanged, 1 failed, 0 refs",
-    error: "other-repo: boom",
+    error: `other-repo: ${"boom".padEnd(300, "!")}`,
   });
 });
