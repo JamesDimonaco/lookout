@@ -1,8 +1,9 @@
 import { Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import { and, eq } from "drizzle-orm";
+import { and, DrizzleQueryError, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { modelRefs, repos } from "@/db/schema";
+import { publicErrorLabel } from "@/lib/format";
 import { installationOctokit } from "@/lib/github/app";
 import { scanTarball } from "@/lib/scanner/scan";
 import type { Source } from "./types";
@@ -21,7 +22,7 @@ export const scannerSource: Source = {
 
     let scanned = 0;
     let skipped = 0;
-    let failed = 0;
+    const failures: string[] = [];
     let total = 0;
 
     for (const repo of rows) {
@@ -58,12 +59,15 @@ export const scannerSource: Source = {
         scanned++;
         total += refs.length;
       } catch (e) {
-        failed++;
-        console.error(`scan failed for ${target.owner}/${target.repo}: ${e instanceof Error ? e.message : String(e)}`);
+        // A Drizzle error holds the whole statement; its cause holds the reason.
+        const reason = e instanceof DrizzleQueryError ? e.cause : e;
+        failures.push(`${repo.name}: ${((reason instanceof Error && reason.message) || publicErrorLabel(e)).slice(0, 300)}`);
+        console.error(`scan failed for repo ${repo.id}: ${publicErrorLabel(e)}`);
       }
     }
 
-    if (failed > 0 && scanned + skipped === 0) throw new Error(`all ${failed} repos failed to scan`);
-    return { summary: `${scanned} scanned, ${skipped} unchanged, ${failed} failed, ${total} refs` };
+    const error = failures.join("\n") || undefined;
+    if (error && scanned + skipped === 0) throw new Error(error);
+    return { summary: `${scanned} scanned, ${skipped} unchanged, ${failures.length} failed, ${total} refs`, error };
   },
 };

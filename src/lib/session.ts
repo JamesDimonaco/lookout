@@ -15,7 +15,6 @@ export const getSession = cache(async () => {
 export async function requireSession() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
-  const allowed = env.ALLOWED_GITHUB_LOGINS;
-  if (allowed.length && !allowed.includes(session.user.githubLogin.toLowerCase())) redirect("/sign-in?denied=1");
+  if (!env.ALLOWED_GITHUB_LOGINS.includes(session.user.githubLogin.toLowerCase())) redirect("/sign-in?denied=1");
   return session;
 }

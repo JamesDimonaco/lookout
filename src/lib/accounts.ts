@@ -7,10 +7,10 @@ import { db } from "@/db";
 import { account, accountMembers, githubAccounts } from "@/db/schema";
 import { requireSession } from "./session";
 
-// Access model: a user sees an account only if GitHub lists that account's installation for them.
+// Access model: a user sees their own account, and each org whose installation GitHub lists for them.
 export async function syncUserInstallations(userId: string) {
   const [gh] = await db
-    .select({ accessToken: account.accessToken })
+    .select({ accessToken: account.accessToken, githubId: account.accountId })
     .from(account)
     .where(and(eq(account.userId, userId), eq(account.providerId, "github")));
   if (!gh?.accessToken) throw new Error("No GitHub access token for user");
@@ -28,6 +28,8 @@ export async function syncUserInstallations(userId: string) {
   for (const inst of installations) {
     const acct = inst.account;
     if (!acct || !("login" in acct)) continue;
+    // GitHub also lists accounts where the user only collaborates on one repo; we would show them all.
+    if (acct.type !== "Organization" && String(acct.id) !== gh.githubId) continue;
     ids.push(
       await upsertAccount({
         login: acct.login,

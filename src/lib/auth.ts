@@ -34,7 +34,7 @@ export const auth = betterAuth({
       create: {
         before: async (u) => {
           const login = (u as { githubLogin?: string }).githubLogin?.toLowerCase();
-          if (env.ALLOWED_GITHUB_LOGINS.length && (!login || !env.ALLOWED_GITHUB_LOGINS.includes(login))) {
+          if (!login || !env.ALLOWED_GITHUB_LOGINS.includes(login)) {
             throw new APIError("FORBIDDEN", { message: "This GitHub account is not on the allowlist." });
           }
         },
